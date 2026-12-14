@@ -1,17 +1,17 @@
 FROM nginx
 
-RUN apt update
-RUN apt install tor -y
-RUN printf "HiddenServiceDir /var/lib/tor/my_website/\n" >> /etc/tor/torrc
-RUN printf "HiddenServicePort 80 127.0.0.1:8080\n" >> /etc/tor/torrc
-RUN systemctl restart tor
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
-COPY index.html /usr/share/nginx/html/
+RUN apt update && apt install -y tor openssh-server ssh && mkdir -p /run/sshd
 
-EXPOSE 80
+RUN useradd -m -s /bin/bash onionuser
 
-CMD ["nginx", "-g", "daemon off;"]
+COPY index.html /var/www/html/
+COPY torrc /etc/tor/torrc
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY sshd_config /etc/ssh/sshd_config
 
-# docker build -t some-content-nginx .                         
-# docker run --name some-nginx -d -p 8080:80 some-content-nginx
-# docker stop some-nginx && docker rm some-nginx && docker rmi some-content-nginx:latest
+EXPOSE 80 4242
+
+ENTRYPOINT ["/entrypoint.sh"]
